@@ -2,7 +2,7 @@
 
 Tags: google-analytics, api  
 Contributors: tarosky, Takahashi_Fumiki  
-Tested up to: 6.2  
+Tested up to: 7.2  
 Requires at least: 6.5  
 Requires PHP: 8.1  
 Stable Tag: nightly  
@@ -62,6 +62,8 @@ if ( ! is_wp_error( $reports ) ) {
 }
 ```
 
+**NOTICE:** Functions prefixed with `ga_communicator_` are available only if this is installed as a plugin. If you use this as a Composer library, call the methods instead, e.g. `\Kunoichi\GaCommunicator::get_instance()->ga4_batch_get_reports( $requests )`.
+
 Please visit our [Wiki](https://github.com/kuno1/ga-communicator/wiki) to find many code examples.
 
 ## Installation
@@ -87,17 +89,17 @@ If you manage plugins with Composer (e.g. alongside wpackagist), define the rele
 			"type": "package",
 			"package": {
 				"name": "kunoichi/ga-communicator-plugin",
-				"version": "3.7.2",
+				"version": "3.8.0",
 				"type": "wordpress-plugin",
 				"dist": {
 					"type": "zip",
-					"url": "https://github.com/kuno1/ga-communicator/releases/download/3.7.2/ga-communicator.zip"
+					"url": "https://github.com/kuno1/ga-communicator/releases/download/3.8.0/ga-communicator.zip"
 				}
 			}
 		}
 	],
 	"require": {
-		"kunoichi/ga-communicator-plugin": "3.7.2"
+		"kunoichi/ga-communicator-plugin": "3.8.0"
 	},
 	"extra": {
 		"installer-paths": {
@@ -137,6 +139,15 @@ Please create a new ticket on the support forum.
 Create a new [issue](https://github.com/kuno1/ga-communicator/issues) or send [pull requests](https://github.com/kuno1/ga-communicator/pulls).
 
 ## Changelog
+
+### 3.8.0
+
+* **Requires PHP 8.1 and WordPress 6.5 or later.** Please check your environment before updating.
+* Add `ga_communicator_get_reports_ga4()` to get multiple GA4 reports at once. It's much faster than getting them one by one.
+* Stop requesting an access token on every API call.
+* Fix fatal error on API failure. `WP_Error` is always returned.
+* Fix conflict with other plugins which contain the same libraries, e.g. Guzzle.
+* Update Guzzle to fix security issues.
 
 ### 3.7.1
 
