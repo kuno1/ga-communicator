@@ -46,6 +46,22 @@ If the service account is valid, you can see your Google Analytics Properties in
 
 If the setup is ready, you can communicate with Google Analytics through the function `ga_communicator_get_report( $config )`. It's a utility function to access [batchGet API](https://developers.google.com/analytics/devguides/reporting/core/v4/rest/v4/reports/batchGet).
 
+For GA4, use `ga_communicator_get_report_ga4( $request )`. If you need 2 or more reports in a page, get them at once with `ga_communicator_get_reports_ga4( $requests )`. It's much faster than getting them one by one.
+
+```php
+$reports = ga_communicator_get_reports_ga4( [
+	'pages'   => [ 'limit' => 5 ],
+	'devices' => [
+		'dimensions' => [ [ 'name' => 'deviceCategory' ] ],
+	],
+], function ( $row ) {
+	return [ $row['dimensionValues'][0]['value'], $row['metricValues'][0]['value'] ];
+} );
+if ( ! is_wp_error( $reports ) ) {
+	// $reports['pages'] and $reports['devices'] are available.
+}
+```
+
 Please visit our [Wiki](https://github.com/kuno1/ga-communicator/wiki) to find many code examples.
 
 ## Installation
