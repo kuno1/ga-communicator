@@ -3,6 +3,15 @@ name: Release
 on:
   release:
     types: [ published ]
+  # Attach zip to an existing release again, e.g. if this workflow failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag name of the release
+        required: true
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 permissions:
   contents: write
@@ -14,10 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: ${{ github.event.release.html_url }}
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Setup PHP with composer v2
         uses: shivammathur/setup-php@v2
@@ -28,7 +39,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build Package
-        run: bash bin/build.sh ${{ github.event.release.tag_name }}
+        run: bash bin/build.sh "${RELEASE_TAG}"
 
       - uses: ./.github/actions/php-scoper
         name: Do PHP Scoper
@@ -42,6 +53,8 @@ jobs:
         run: zip -r ${{ github.event.repository.name }}.zip ./
 
       - name: Upload Release Asset
-        run: gh release upload "${{ github.event.release.tag_name }}" "./${{ github.event.repository.name }}.zip"
+        run: gh release upload "${RELEASE_TAG}" "./${{ github.event.repository.name }}.zip"
         env:
+          # .git is already removed, so gh cannot detect the repository.
+          GH_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
