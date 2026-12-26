@@ -88,6 +88,18 @@ function ga_communicator_get_report_ga4( $request = [], $callback = null ) {
 }
 
 /**
+ * Get multiple reports from Google Analytics 4 at once.
+ *
+ * @see \Kunoichi\GaCommunicator::ga4_batch_get_reports()
+ * @param array[]       $requests Array of request arrays.
+ * @param null|callable $callback Callback handler if set.
+ * @return array[]|\WP_Error Reports with the same keys as $requests.
+ */
+function ga_communicator_get_reports_ga4( $requests, $callback = null ) {
+	return \Kunoichi\GaCommunicator::get_instance()->ga4_batch_get_reports( $requests, $callback );
+}
+
+/**
  * Get popular posts from Google Analytics
  *
  * @param array $query      Posts query to override result.

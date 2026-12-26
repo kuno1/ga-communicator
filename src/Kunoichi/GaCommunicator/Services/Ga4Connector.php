@@ -49,17 +49,69 @@ trait Ga4Connector {
 				'json'    => $json,
 			] );
 			$result   = json_decode( (string) $response->getBody(), true );
-			if ( ! $result ) {
-				return [];
-			}
-			if ( is_null( $callback ) ) {
-				$callback = [ $this, 'ga4_parse_report_result' ];
-			}
-			$results = empty( $result['rows'] ) ? [] : $result['rows'];
-			return array_map( $callback, $results );
+			return $this->ga4_convert_rows( $result, $callback );
 		} catch ( \Exception $e ) {
 			return $this->exception_to_error( $e );
 		}
+	}
+
+	/**
+	 * Get multiple reports from Google Analytics at once.
+	 *
+	 * This is much faster than calling ga4_get_report() repeatedly.
+	 * API accepts 5 reports per request, so more reports are divided into several requests.
+	 *
+	 * @see https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/batchRunReports
+	 *
+	 * @param array[]  $requests Array of request JSON to override. Same format as ga4_get_report().
+	 * @param callable $callback Callback function applied to each row of all reports.
+	 *
+	 * @return array[]|\WP_Error Reports with the same keys as $requests. If any of them fails, returns WP_Error.
+	 */
+	public function ga4_batch_get_reports( array $requests, $callback = null ) {
+		try {
+			$endpoint = $this->ga4_endpoint( 'batchRunReports' );
+			if ( is_wp_error( $endpoint ) ) {
+				return $endpoint;
+			}
+			$default = $this->ga4_default_json();
+			$reports = [];
+			foreach ( array_chunk( $requests, 5, true ) as $chunk ) {
+				$json = [];
+				foreach ( $chunk as $request ) {
+					$json[] = array_merge( $default, $request );
+				}
+				$response = $this->client->post( $endpoint, [
+					'json' => [
+						'requests' => $json,
+					],
+				] );
+				$result   = json_decode( (string) $response->getBody(), true );
+				$results  = $result['reports'] ?? [];
+				if ( count( $results ) !== count( $chunk ) ) {
+					// Reports are matched by order, so they are unreliable if any of them is missing.
+					throw new \Exception( __( 'Failed to get API response. Please try again later.', 'ga-communicator' ), 500 );
+				}
+				foreach ( array_keys( $chunk ) as $index => $key ) {
+					$reports[ $key ] = $this->ga4_convert_rows( $results[ $index ], $callback );
+				}
+			}
+			return $reports;
+		} catch ( \Exception $e ) {
+			return $this->exception_to_error( $e );
+		}
+	}
+
+	/**
+	 * Apply callback to rows in a report.
+	 *
+	 * @param array|null    $report   Report from API.
+	 * @param callable|null $callback Callback function. Default is ga4_parse_report_result().
+	 *
+	 * @return array[]
+	 */
+	private function ga4_convert_rows( $report, $callback = null ) {
+		return array_map( $callback ?? [ $this, 'ga4_parse_report_result' ], $report['rows'] ?? [] );
 	}
 
 	/**
