@@ -69,6 +69,9 @@ trait Ga4Connector {
 	 * @return array[]|\WP_Error Reports with the same keys as $requests. If any of them fails, returns WP_Error.
 	 */
 	public function ga4_batch_get_reports( array $requests, $callback = null ) {
+		if ( ! $requests ) {
+			return [];
+		}
 		try {
 			$endpoint = $this->ga4_endpoint( 'batchRunReports' );
 			if ( is_wp_error( $endpoint ) ) {

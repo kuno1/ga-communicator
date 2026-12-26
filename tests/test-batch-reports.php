@@ -98,6 +98,10 @@ class BatchReportsTest extends WP_UnitTestCase {
 	public function test_no_reports() {
 		$this->mock_api( [] );
 		$this->assertSame( [], ga_communicator_get_reports_ga4( [] ) );
+		// Even if GA4 is not set up.
+		add_filter( 'pre_option_ga-ga4-property', '__return_empty_string', 11 );
+		$this->assertSame( [], ga_communicator_get_reports_ga4( [] ) );
+		$this->assertWPError( ga_communicator_get_reports_ga4( [ [] ] ) );
 	}
 
 	/**
