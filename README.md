@@ -146,6 +146,7 @@ Create a new [issue](https://github.com/kuno1/ga-communicator/issues) or send [p
 * Add `ga_communicator_get_reports_ga4()` to get multiple GA4 reports at once. It's much faster than getting them one by one.
 * Stop requesting an access token on every API call.
 * Fix fatal error on API failure. `WP_Error` is always returned.
+* Add timeout to API requests: 30 seconds in total and 5 seconds for connection. You can change it with the filter `ga_communicator_api_timeout`.
 * Fix conflict with other plugins which contain the same libraries, e.g. Guzzle.
 * Update Guzzle to fix security issues.
 
