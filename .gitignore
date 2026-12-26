@@ -4,3 +4,5 @@
 /node_modules/
 *.cache
 /tests/conflict/vendor/
+/tests/conflict/composer.lock
+/wiki/
