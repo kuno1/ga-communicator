@@ -18,9 +18,12 @@ use Psr\Http\Message\ResponseInterface;
  */
 trait AbstractApiConnector {
 
-	private $_client = null;
-
-	private $client_initialized = false;
+	/**
+	 * API clients. Key is the hash of the service key and scopes.
+	 *
+	 * @var Client[]
+	 */
+	private $clients = [];
 
 	/**
 	 * Make request.
@@ -110,6 +113,42 @@ trait AbstractApiConnector {
 	}
 
 	/**
+	 * Get API client.
+	 *
+	 * The client is reused to keep the connection to API alive.
+	 * Service key may change in the same process(e.g. switch_to_blog), so clients are stored for each key.
+	 *
+	 * @return Client
+	 * @throws \Exception If service key is not set or invalid.
+	 */
+	private function get_client() {
+		$scopes = apply_filters( 'ga_communicator_api_scopes', [ 'https://www.googleapis.com/auth/analytics.readonly' ] );
+		$key    = $this->setting->service_key();
+		if ( ! $key ) {
+			throw new \Exception( __( 'Service key is not set.', 'ga-communicator' ), 500 );
+		}
+		$json = json_decode( $key, true );
+		if ( ! $json ) {
+			throw new \Exception( __( 'Invalid API service key.', 'ga-communicator' ), 500 );
+		}
+		$hash = md5( wp_json_encode( [ $key, $scopes ] ) );
+		if ( ! isset( $this->clients[ $hash ] ) ) {
+			$sa = new ServiceAccountCredentials( $scopes, $json );
+			// Sign the token locally instead of requesting it to Google every time.
+			// Official clients of Google also do this by default.
+			$sa->useJwtAccessWithScope();
+			$stack = HandlerStack::create();
+			$stack->push( new AuthTokenMiddleware( $sa ) );
+			$this->clients[ $hash ] = new Client( [
+				'handler'  => $stack,
+				'base_uri' => 'https://www.googleapis.com',
+				'auth'     => 'google_auth',
+			] );
+		}
+		return $this->clients[ $hash ];
+	}
+
+	/**
 	 * Getter
 	 *
 	 * @param string $name Property name.
@@ -120,28 +159,7 @@ trait AbstractApiConnector {
 	public function __get( $name ) {
 		switch ( $name ) {
 			case 'client':
-				if ( ! $this->client_initialized ) {
-					$scopes = apply_filters( 'ga_communicator_api_scopes', [ 'https://www.googleapis.com/auth/analytics.readonly' ] );
-					$key    = $this->setting->service_key();
-					if ( ! $key ) {
-						throw new \Exception( __( 'Service key is not set.', 'ga-communicator' ), 500 );
-					}
-					$json = json_decode( $key, true );
-					if ( ! $json ) {
-						throw new \Exception( __( 'Invalid API service key.', 'ga-communicator' ), 500 );
-					}
-					$sa         = new ServiceAccountCredentials( $scopes, $json );
-					$middleware = new AuthTokenMiddleware( $sa );
-					$stack      = HandlerStack::create();
-					$stack->push( $middleware );
-					$this->_client = new Client( [
-						'handler'  => $stack,
-						'base_uri' => 'https://www.googleapis.com',
-						'auth'     => 'google_auth',
-					]);
-				}
-				return $this->_client;
-				break;
+				return $this->get_client();
 			case 'setting':
 				return Settings::get_instance();
 			default:
