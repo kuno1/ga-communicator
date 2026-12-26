@@ -119,9 +119,7 @@ trait UniversalAnalyticsConnector {
 			$results = empty( $result['reports'][0]['data']['rows'] ) ? [] : $result['reports'][0]['data']['rows'];
 			return array_map( $callback, $results );
 		} catch ( \Exception $e ) {
-			return new \WP_Error( 'ga_communicator_api_error', $e->getResponse()->getBody()->getContents(), [
-				'response' => $e->getCode(),
-			] );
+			return $this->exception_to_error( $e );
 		}
 	}
 
