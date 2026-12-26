@@ -8,6 +8,7 @@ use Google\Auth\Middleware\AuthTokenMiddleware;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use Kunoichi\GaCommunicator\Screen\Settings;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Google API connector.
@@ -36,6 +37,25 @@ trait AbstractApiConnector {
 			throw new \Exception( __( 'Failed to get API response. Please try again later.', 'ga-communicator' ), 500 );
 		}
 		return $json;
+	}
+
+	/**
+	 * Convert exception to error object.
+	 *
+	 * Uses the response body if the exception has one, because it contains the detail from Google.
+	 * Which exceptions have getResponse() (and whether it returns null) depends on the version of Guzzle,
+	 * so check the method and its result instead of the exception class.
+	 *
+	 * @param \Exception $e Exception thrown while requesting API.
+	 *
+	 * @return \WP_Error
+	 */
+	protected function exception_to_error( \Exception $e ) {
+		$response = method_exists( $e, 'getResponse' ) ? $e->getResponse() : null;
+		$body     = $response instanceof ResponseInterface ? (string) $response->getBody() : '';
+		return new \WP_Error( 'ga_communicator_api_error', $body ?: $e->getMessage(), [
+			'response' => $e->getCode(),
+		] );
 	}
 
 	/**
