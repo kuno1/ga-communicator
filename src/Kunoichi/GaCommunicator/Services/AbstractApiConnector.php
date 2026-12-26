@@ -138,6 +138,8 @@ trait AbstractApiConnector {
 		/**
 		 * Filters timeout of API requests in seconds. Without them, PHP waits for the response endlessly.
 		 *
+		 * "connect_timeout" works only with the cURL extension. "timeout" works without it.
+		 *
 		 * @param array $timeout "timeout" is for the whole request, "connect_timeout" is for the connection.
 		 */
 		$timeout = wp_parse_args( apply_filters( 'ga_communicator_api_timeout', $default ), $default );
