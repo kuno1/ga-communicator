@@ -19,7 +19,7 @@ use Psr\Http\Message\ResponseInterface;
 trait AbstractApiConnector {
 
 	/**
-	 * API clients. Key is the hash of the service key and scopes.
+	 * API clients. Key is the hash of the service key, scopes, and timeout.
 	 *
 	 * @var Client[]
 	 */
@@ -131,7 +131,19 @@ trait AbstractApiConnector {
 		if ( ! $json ) {
 			throw new \Exception( __( 'Invalid API service key.', 'ga-communicator' ), 500 );
 		}
-		$hash = md5( wp_json_encode( [ $key, $scopes ] ) );
+		$default = [
+			'timeout'         => 30,
+			'connect_timeout' => 5,
+		];
+		/**
+		 * Filters timeout of API requests in seconds. Without them, PHP waits for the response endlessly.
+		 *
+		 * "connect_timeout" works only with the cURL extension. "timeout" works without it.
+		 *
+		 * @param array $timeout "timeout" is for the whole request, "connect_timeout" is for the connection.
+		 */
+		$timeout = wp_parse_args( apply_filters( 'ga_communicator_api_timeout', $default ), $default );
+		$hash    = md5( wp_json_encode( [ $key, $scopes, $timeout ] ) );
 		if ( ! isset( $this->clients[ $hash ] ) ) {
 			$sa = new ServiceAccountCredentials( $scopes, $json );
 			// Sign the token locally instead of requesting it to Google every time.
@@ -140,9 +152,11 @@ trait AbstractApiConnector {
 			$stack = HandlerStack::create();
 			$stack->push( new AuthTokenMiddleware( $sa ) );
 			$this->clients[ $hash ] = new Client( [
-				'handler'  => $stack,
-				'base_uri' => 'https://www.googleapis.com',
-				'auth'     => 'google_auth',
+				'handler'         => $stack,
+				'base_uri'        => 'https://www.googleapis.com',
+				'auth'            => 'google_auth',
+				'timeout'         => $timeout['timeout'],
+				'connect_timeout' => $timeout['connect_timeout'],
 			] );
 		}
 		return $this->clients[ $hash ];

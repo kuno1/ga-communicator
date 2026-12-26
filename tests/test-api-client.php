@@ -60,6 +60,25 @@ class ApiClientTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Requests have timeout, and it can be changed.
+	 */
+	public function test_timeout() {
+		$this->use_dummy_key();
+		$send = function () {
+			$handler = $this->mock_api( [ $this->guzzle( 'Psr7\\Response', 200, [], '{"rows":[]}' ) ] );
+			$this->assertSame( [], GaCommunicator::get_instance()->ga4_get_report( [] ) );
+			$options = $handler->getLastOptions();
+			return [ $options['timeout'], $options['connect_timeout'] ];
+		};
+		$this->assertSame( [ 30, 5 ], $send() );
+		// Changed partially, after a client is created.
+		add_filter( 'ga_communicator_api_timeout', function () {
+			return [ 'timeout' => 10 ];
+		} );
+		$this->assertSame( [ 10, 5 ], $send() );
+	}
+
+	/**
 	 * Client is reused only for the same key and scopes.
 	 */
 	public function test_client_for_each_credential() {
